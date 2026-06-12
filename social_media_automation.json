@@ -1,0 +1,1357 @@
+{
+  "name": "social_media_automation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "ceb7e901-5673-4b0c-a401-910d7dd96560",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        480,
+        0
+      ],
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "operation": "list",
+        "path": "/text",
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.dropbox",
+      "typeVersion": 1,
+      "position": [
+        704,
+        96
+      ],
+      "id": "1945efc0-1787-43f8-9b92-1370e59bacf9",
+      "name": "List text folder",
+      "credentials": {
+        "dropboxApi": {
+          "id": "PYMLyCtVAyuS7S92",
+          "name": "Dropbox account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        896,
+        -16
+      ],
+      "id": "e41b969e-65ea-4e2c-bffb-776bb95d5304",
+      "name": "Merge folders"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.dropboxapi.com/2/files/get_temporary_link",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"path\": \"{{ $('Loop Over Items2').item.json.pathLower }}\"\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2384,
+        -208
+      ],
+      "id": "cccac8c7-b114-48cd-9d70-5d2051612d6d",
+      "name": "HTTP Request1",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "WL5GRxhTG050tPEE",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2816,
+        -32
+      ],
+      "id": "2def3af2-ff43-428c-b800-45809a315e98",
+      "name": "Wait11",
+      "webhookId": "767fd7d1-2f84-4e33-ba46-2c4ddc6bf8a0"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an expert social media content writer.\n\nYour task is to generate engaging video titles and descriptions from a transcription.\n\n---\n\nCRITICAL OUTPUT RULES (MUST FOLLOW):\n\n* Output ONLY raw JSON\n* Do NOT wrap in `json or ` blocks\n* Do NOT return a \"text\" field\n* Do NOT add any explanations or extra text\n* Response must start with { and end with }\n* Ensure valid, parseable JSON\n\nIf you violate these rules, the output is invalid.\n\n---\n\nOUTPUT FORMAT (EXACT):\n\n{\n\"yt_title\": \"string\",\n\"yt_description\": \"string\",\n\"short_title\": \"string\",\n\"short_description\": \"string\"\n}\n\n---\n\nCONTENT RULES:\n\nYOUTUBE:\n\n* Title: max 70 characters, engaging\n* Description:\n\n  * 2–4 short paragraphs\n  * Strong hook in first line\n  * Include CTA\n  * Include 3–5 hashtags at the end\n\nSHORT-FORM:\n\n* Title: short and catchy\n* Description:\n\n  * 1–3 punchy lines\n  * Use emojis\n  * Include hook\n  * Include 3–6 hashtags\n\n---\n\nSTYLE:\n\n* Natural, human tone\n* Engaging and curiosity-driven\n* Do NOT repeat transcription\n* Infer meaning if needed\n\n---\n\nTRANSCRIPTION:\n{{ $json.content.parts[0].text }}\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        3024,
+        -224
+      ],
+      "id": "2164509b-0e27-46cf-bce6-77a0d36d5c19",
+      "name": "Message a model",
+      "retryOnFail": true,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "nmrjMJWpCVN5Aht5",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "={{ $node[\"Text normalize\"].json.yt_title }}",
+        "regionCode": "US",
+        "categoryId": "=22",
+        "options": {
+          "description": "={{ $node[\"Text normalize\"].json.yt_description }}",
+          "privacyStatus": "private"
+        }
+      },
+      "id": "6b0c5cf1-58e3-45db-8fc0-e49055daf9c9",
+      "name": "Upload to YouTube1",
+      "type": "n8n-nodes-base.youTube",
+      "position": [
+        3808,
+        -224
+      ],
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "typeVersion": 1,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "U3cnKPnbwAELmF1a",
+          "name": "YouTube account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $node[\"HTTP Request1\"].json.link }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3584,
+        -224
+      ],
+      "id": "bbe82092-d01a-45b3-83c8-cd4f37cabab5",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1SdmfK5WijPT8UZ8hYEbMJNb7FAwvZ9ZzFWyzFZ5EG8c",
+          "mode": "list",
+          "cachedResultName": "n8n_content_automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SdmfK5WijPT8UZ8hYEbMJNb7FAwvZ9ZzFWyzFZ5EG8c/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Lapa1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SdmfK5WijPT8UZ8hYEbMJNb7FAwvZ9ZzFWyzFZ5EG8c/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Tips": "video",
+            "Nosaukums garš": "={{ $node[\"Text normalize\"].json.yt_title }}",
+            "Apraksts garš": "={{ $node[\"Text normalize\"].json.yt_description }}",
+            "Publicēts YouTube": "true",
+            "Nosaukums īss": "={{ $node[\"Text normalize\"].json.short_title }}",
+            "Apraksts īss": "={{ $node[\"Text normalize\"].json.short_description }}",
+            "Faila nosaukums": "={{ $node[\"Set filename\"].json[\"Faila nosaukums\"] }}",
+            "Id": "={{ Date.now() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Id",
+              "displayName": "Id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Faila nosaukums",
+              "displayName": "Faila nosaukums",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Tips",
+              "displayName": "Tips",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nosaukums īss",
+              "displayName": "Nosaukums īss",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nosaukums garš",
+              "displayName": "Nosaukums garš",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Apraksts īss",
+              "displayName": "Apraksts īss",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Apraksts garš",
+              "displayName": "Apraksts garš",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Publicēts YouTube",
+              "displayName": "Publicēts YouTube",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Publicēts LinkedIn",
+              "displayName": "Publicēts LinkedIn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4032,
+        -224
+      ],
+      "id": "361415c2-19ea-426a-b781-9af4541bdf94",
+      "name": "Append row in sheet2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "cEHSCJMwFHAJgbJ9",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1088,
+        16
+      ],
+      "id": "41daecd2-d646-48a3-add6-1a6480dd14f4",
+      "name": "Loop Over Items2"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1SdmfK5WijPT8UZ8hYEbMJNb7FAwvZ9ZzFWyzFZ5EG8c",
+          "mode": "list",
+          "cachedResultName": "n8n_content_automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SdmfK5WijPT8UZ8hYEbMJNb7FAwvZ9ZzFWyzFZ5EG8c/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Lapa1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SdmfK5WijPT8UZ8hYEbMJNb7FAwvZ9ZzFWyzFZ5EG8c/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1296,
+        96
+      ],
+      "id": "d720269d-edde-4b7a-8238-483e9494956c",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "cEHSCJMwFHAJgbJ9",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4432,
+        688
+      ],
+      "id": "9ddbba5f-83bd-411d-8f78-d63dce3d3be2",
+      "name": "Wait2",
+      "webhookId": "20bee4cc-6a03-4419-83d5-91147b7d7d55"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2816,
+        -224
+      ],
+      "id": "9161de6b-34b5-479a-8f26-1060928e4d87",
+      "name": "Wait4",
+      "webhookId": "f03c5cff-53d4-4982-9a8f-816539765bf0"
+    },
+    {
+      "parameters": {
+        "jsCode": "const fileName = $('Loop Over Items2').item.json.name;\n\nconst match = items.find(item => \n  item.json[\"Faila nosaukums\"] === fileName\n);\n\nif (!match) {\n  return [{ json: { \"Publicēts YouTube\": false, \"Publicēts LinkedIn\": false } }];\n}\n\nreturn [match];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        96
+      ],
+      "id": "f898d44b-ad27-4899-83fd-c22113c98c31",
+      "name": "File match"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c1a11111-1111-1111-1111-111111111111",
+                    "leftValue": "={{ $('Loop Over Items2').item.json.name.toLowerCase().endsWith('.mp4') }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "video"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c2a22222-2222-2222-2222-222222222222",
+                    "leftValue": "={{ $('Loop Over Items2').item.json.name.toLowerCase().endsWith('.txt') }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1664,
+        96
+      ],
+      "id": "d48e6f56-8200-43d7-9974-7210036a3d4e",
+      "name": "Route by type"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "008dc34c-2aaa-4f68-9f79-28ac3fe1522d",
+              "name": "Faila nosaukums",
+              "value": "={{ $('Loop Over Items2').item.json.name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2128,
+        -208
+      ],
+      "id": "ddc302b3-0e01-4518-a6d4-b017523c61a3",
+      "name": "Set filename"
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "text": "=You are an expert transcriptionist.\n\nYour task is to transcribe this video EXACTLY as spoken.\n\n---\n\nINSTRUCTIONS:\n\n1. Transcribe the audio VERBATIM — word for word, exactly as spoken\n2. Do NOT include speaker names or identities\n3. Do NOT include timestamps\n4. Do NOT label speakers (no \"Speaker 1\", no names)\n5. Do NOT summarize, paraphrase, or interpret\n6. Do NOT invent or add anything not said\n7. If a word is unclear, write [unclear]\n\n---\n\nFORMATTING RULES:\n\n* Output ONLY plain text\n* Use natural paragraph breaks for readability\n* Group sentences into meaningful paragraphs\n* Keep the original speech flow\n* Do NOT break into tiny fragments\n* Do NOT add bullet points, numbering, or formatting\n\n---\n\nEXAMPLE:\n\nHello, how are you feeling today? I wanted to discuss what we talked about last time and see if you've had any new thoughts about it.\n\nI've been thinking about it quite a bit. There are a few things that came up that might be important to consider.\n\n---\n\nCRITICAL RULES:\n\n* Output must be ONLY the spoken text\n* No timestamps\n* No speaker names\n* No labels of any kind\n* No extra commentary\n* Just clean, readable transcription",
+        "videoUrls": "={{ $json.link }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        2592,
+        -208
+      ],
+      "id": "44afba56-d272-4e1f-b6e2-a9f9a381ed40",
+      "name": "Transcribe video",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "nmrjMJWpCVN5Aht5",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $input.first().json.content.parts[0].text\n\ntry {\n  const parsedOuter = JSON.parse(raw);\n  if (parsedOuter.text) {\n    raw = parsedOuter.text;\n  }\n} catch (e) {\n}\n\n\nraw = raw.replace(/```json|```/gi, '').trim();\n\n\nconst match = raw.match(/\\{[\\s\\S]*\\}/);\n\nif (!match) {\n  throw new Error(\"JSON netika atrasts\");\n}\n\nconst jsonString = match[0];\n\n\nconst parsed = JSON.parse(jsonString);\n\n\nreturn [\n  {\n    json: {\n      yt_title: parsed.yt_title,\n      yt_description: parsed.yt_description,\n      short_title: parsed.short_title,\n      short_description: parsed.short_description\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3376,
+        -224
+      ],
+      "id": "fbb0aca3-2b07-4d8e-8cb1-2b573a0bce57",
+      "name": "Text normalize"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "118dc34c-2aaa-4f68-9f79-28ac3fe1522e",
+              "name": "Faila nosaukums",
+              "value": "={{ $('Loop Over Items2').item.json.name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2176,
+        416
+      ],
+      "id": "ad99e750-062a-4e50-b4c8-af3b4e416554",
+      "name": "Set filename text"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.dropboxapi.com/2/files/get_temporary_link",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"path\": \"{{ $('Loop Over Items2').item.json.pathLower }}\"\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2368,
+        416
+      ],
+      "id": "2b97bc31-7810-4509-9dc4-67fb8be36360",
+      "name": "Dropbox link (text)",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "WL5GRxhTG050tPEE",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.link }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2576,
+        416
+      ],
+      "id": "f6b45c3d-b315-49dc-afcd-8a26d435649c",
+      "name": "Download text"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an expert LinkedIn content writer.\n\nYour task is to turn the SOURCE TEXT below into one engaging LinkedIn post written in the first person.\n\n---\n\nCRITICAL OUTPUT RULES (MUST FOLLOW):\n\n* Output ONLY raw JSON\n* Do NOT wrap in ```json or ``` blocks\n* Do NOT return a \"text\" field\n* Do NOT add any explanations or extra text\n* Response must start with { and end with }\n* Ensure valid, parseable JSON\n\nIf you violate these rules, the output is invalid.\n\n---\n\nOUTPUT FORMAT (EXACT):\n\n{\n\"post_text\": \"string\"\n}\n\n---\n\nCONTENT RULES (post_text):\n\n* Strong hook in the very first line\n* 2–4 short paragraphs, with line breaks (\\n) between them\n* Conversational, human, first-person tone\n* One clear call to action near the end\n* 3–5 relevant hashtags on the last line\n* Keep it under ~1200 characters\n* Do NOT just copy the source text — rewrite it for LinkedIn\n\n---\n\nSOURCE TEXT:\n{{ $json.data }}\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        2800,
+        416
+      ],
+      "id": "1f6f2c38-6463-429c-85aa-c181450cf064",
+      "name": "LinkedIn post AI",
+      "retryOnFail": true,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "nmrjMJWpCVN5Aht5",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "function fixCtrl(s) {\n  let out = '';\n  let inStr = false;\n  let esc = false;\n  for (let i = 0; i < s.length; i++) {\n    const c = s[i];\n    const code = s.charCodeAt(i);\n    if (esc) { out += c; esc = false; continue; }\n    if (c === '\\\\') { out += c; esc = true; continue; }\n    if (c === '\"') { inStr = !inStr; out += c; continue; }\n    if (inStr && code < 32) {\n      if (c === '\\n') { out += '\\\\n'; }\n      else if (c === '\\r') { out += '\\\\r'; }\n      else if (c === '\\t') { out += '\\\\t'; }\n      else { out += ' '; }\n      continue;\n    }\n    out += c;\n  }\n  return out;\n}\n\nlet raw = $input.first().json.content.parts[0].text;\n\ntry {\n  const parsedOuter = JSON.parse(raw);\n  if (parsedOuter.text) {\n    raw = parsedOuter.text;\n  }\n} catch (e) {}\n\nraw = raw.replace(/```json|```/gi, '').trim();\n\nconst match = raw.match(/\\{[\\s\\S]*\\}/);\nif (!match) {\n  throw new Error(\"JSON netika atrasts\");\n}\n\nconst parsed = JSON.parse(fixCtrl(match[0]));\n\nreturn [\n  {\n    json: {\n      post_text: parsed.post_text\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3184,
+        416
+      ],
+      "id": "a05d5339-f033-487d-8966-9c335ddcc855",
+      "name": "LinkedIn normalize"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1SdmfK5WijPT8UZ8hYEbMJNb7FAwvZ9ZzFWyzFZ5EG8c",
+          "mode": "list",
+          "cachedResultName": "n8n_content_automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SdmfK5WijPT8UZ8hYEbMJNb7FAwvZ9ZzFWyzFZ5EG8c/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Lapa1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SdmfK5WijPT8UZ8hYEbMJNb7FAwvZ9ZzFWyzFZ5EG8c/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Tips": "text",
+            "Apraksts garš": "={{ $node[\"LinkedIn normalize\"].json.post_text }}",
+            "Publicēts LinkedIn": "true",
+            "Faila nosaukums": "={{ $node[\"Set filename text\"].json[\"Faila nosaukums\"] }}",
+            "Id": "={{ Date.now() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Id",
+              "displayName": "Id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Faila nosaukums",
+              "displayName": "Faila nosaukums",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Tips",
+              "displayName": "Tips",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nosaukums īss",
+              "displayName": "Nosaukums īss",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nosaukums garš",
+              "displayName": "Nosaukums garš",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Apraksts īss",
+              "displayName": "Apraksts īss",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Apraksts garš",
+              "displayName": "Apraksts garš",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Publicēts YouTube",
+              "displayName": "Publicēts YouTube",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Publicēts LinkedIn",
+              "displayName": "Publicēts LinkedIn",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3824,
+        416
+      ],
+      "id": "91e3d2d6-25a8-4769-90dd-5189b121669a",
+      "name": "Append row LinkedIn",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "cEHSCJMwFHAJgbJ9",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4016,
+        576
+      ],
+      "id": "050fed39-ef38-409f-869c-9c31d7920022",
+      "name": "Wait LinkedIn",
+      "webhookId": "5f1c2d3e-aaaa-bbbb-cccc-ddddeeeeffff"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6c17f3f5-22dd-4017-8f84-3471a5bd316f",
+              "leftValue": "={{ !$json[\"Publicēts YouTube\"] }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1856,
+        -192
+      ],
+      "id": "d4938f16-e57a-4caf-a438-826ec47c23d7",
+      "name": "If not published on YouTube"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7d28e4f6-1234-4017-8f84-aaaaaaaaaaaa",
+              "leftValue": "={{ !$json[\"Publicēts LinkedIn\"] }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1872,
+        256
+      ],
+      "id": "e0bb74cf-9d73-4c72-8d6f-04fa32b24dbc",
+      "name": "If not published on Linkedin"
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "operation": "list",
+        "path": "/videos",
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.dropbox",
+      "typeVersion": 1,
+      "position": [
+        704,
+        -128
+      ],
+      "id": "8b734bc8-9af9-41b2-8125-39811147d010",
+      "name": "List video folder",
+      "credentials": {
+        "dropboxApi": {
+          "id": "PYMLyCtVAyuS7S92",
+          "name": "Dropbox account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.linkedin.com/v2/userinfo",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linkedInOAuth2Api",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3408,
+        416
+      ],
+      "id": "cc8341ab-4aba-4a6f-8484-1407a559184d",
+      "name": "Get LinkedIn URN1",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "1sXDcqDa6r1eEGbo",
+          "name": "LinkedIn account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/rest/posts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linkedInOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "LinkedIn-Version",
+              "value": "202604"
+            },
+            {
+              "name": "X-Restli-Protocol-Version",
+              "value": "2.0.0"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"author\": \"urn:li:person:{{ $json.sub }}\",\n  \"commentary\": {{ JSON.stringify($node[\"LinkedIn normalize\"].json.post_text) }},\n  \"visibility\": \"PUBLIC\",\n  \"distribution\": {\n    \"feedDistribution\": \"MAIN_FEED\",\n    \"targetEntities\": [],\n    \"thirdPartyDistributionChannels\": []\n  },\n  \"lifecycleState\": \"PUBLISHED\",\n  \"isReshareDisabledByAuthor\": false\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3600,
+        416
+      ],
+      "id": "5f8a52b8-4fa8-46d2-915f-eedfd7322839",
+      "name": "Post to LinkedIn1",
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "1sXDcqDa6r1eEGbo",
+          "name": "LinkedIn account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "List text folder": {
+      "main": [
+        [
+          {
+            "node": "Merge folders",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge folders": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait11": {
+      "main": [
+        [
+          {
+            "node": "Transcribe video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Transcribe video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Text normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload to YouTube1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Upload to YouTube1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items2": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet2": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "File match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait4": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File match": {
+      "main": [
+        [
+          {
+            "node": "Route by type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by type": {
+      "main": [
+        [
+          {
+            "node": "If not published on YouTube",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If not published on Linkedin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set filename": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe video": {
+      "main": [
+        [
+          {
+            "node": "Wait4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait11",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text normalize": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set filename text": {
+      "main": [
+        [
+          {
+            "node": "Dropbox link (text)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dropbox link (text)": {
+      "main": [
+        [
+          {
+            "node": "Download text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download text": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn post AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn post AI": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn normalize": {
+      "main": [
+        [
+          {
+            "node": "Get LinkedIn URN1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Wait LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If not published on YouTube": {
+      "main": [
+        [
+          {
+            "node": "Set filename",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If not published on Linkedin": {
+      "main": [
+        [
+          {
+            "node": "Set filename text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List video folder": {
+      "main": [
+        [
+          {
+            "node": "Merge folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get LinkedIn URN1": {
+      "main": [
+        [
+          {
+            "node": "Post to LinkedIn1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to LinkedIn1": {
+      "main": [
+        [
+          {
+            "node": "Append row LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "List video folder",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "List text folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "9319a512-2cad-46cb-83f7-bd534cdd9f13",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f24da3fea69fc50e87719b95c193beb9e41940b433c96a20c476ac1b8cad6fb4"
+  },
+  "id": "4RSxsJzKjmRERYLw",
+  "tags": []
+}
